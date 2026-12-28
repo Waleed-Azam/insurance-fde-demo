@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS Demo — Insurance FDE Operations & Claims Intelligence</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-panel: #121a30;
+      --bg-panel-2: #17213d;
+      --border: #243154;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #14b8a6;
+      --warn: #f59e0b;
+      --danger: #f43f5e;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 14px;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 240px;
+      background: #080c18;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .brand {
+      padding: 20px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 10px var(--accent-2);
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    nav { padding: 12px 10px; flex: 1; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      transition: 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--bg-panel); color: #fff; }
+    .nav-btn.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #fff;
+    }
+    .nav-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      font-weight: 700;
+    }
+    .sidebar-foot {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      height: 58px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 16, 32, 0.9);
+    }
+    .topbar-left h1 { font-size: 16px; font-weight: 700; }
+    .topbar-left p { font-size: 11.5px; color: var(--muted); }
+    .live-pill {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11.5px; font-weight: 600;
+      padding: 5px 11px; border-radius: 99px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      font-variant-numeric: tabular-nums;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--ok);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .content { padding: 22px 24px; flex: 1; overflow-y: auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+    /* Grid & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-delta { font-size: 11.5px; font-weight: 600; }
+    .ok { color: #34d399; }
+    .warn { color: #fbbf24; }
+    .danger { color: #fb7185; }
+    .accent { color: var(--accent); }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 13.5px; font-weight: 700; color: #fff; }
+    .card-sub { font-size: 11.5px; color: var(--muted); }
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .b-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .b-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .b-danger { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+    .b-info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .btn {
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel-2);
+      color: var(--text);
+      cursor: pointer;
+      margin-right: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn-ok { border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
+    .btn-danger { border-color: rgba(244,63,94,0.5); color: #fda4af; }
+    .filter-row {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 5px 12px; border-radius: 99px;
+      font-size: 12px; border: 1px solid var(--border);
+      background: var(--bg-panel); color: var(--muted); cursor: pointer;
+    }
+    .filter-btn.active {
+      background: rgba(56,189,248,0.16); border-color: var(--accent); color: #fff;
+    }
+    /* Ticker */
+    .feed-item {
+      padding: 9px 10px;
+      border-left: 3px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .feed-item.danger { border-left-color: var(--danger); }
+    .feed-item.warn { border-left-color: var(--warn); }
+    .feed-item.ok { border-left-color: var(--ok); }
+    .feed-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    /* Ontology */
+    .ont-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .ont-node {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .ont-node:hover, .ont-node.selected {
+      border-color: var(--accent);
+      background: rgba(56,189,248,0.1);
+    }
+    .ont-type { font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+    .ont-name { font-size: 14px; font-weight: 700; margin: 3px 0; }
+    .ont-count { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    /* Code block */
+    pre {
+      background: #060913;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+    .phase-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .phase-card h3 { font-size: 14px; margin-bottom: 6px; color: #fff; }
+    .phase-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 5px; }
+    .phase-card b { color: var(--text); }
+    canvas { width: 100%; height: 220px; display: block; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title"><span class="brand-dot"></span>AEGIS DEMO</div>
+      <div class="brand-sub">P&amp;C Insurance · FDE Platform</div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-view="command">Command Center</button>
+      <button class="nav-btn" data-view="claims">Claims Triage <span class="nav-badge" id="open-badge">6</span></button>
+      <button class="nav-btn" data-view="fraud">Fraud &amp; SIU <span class="nav-badge" id="siu-badge">2</span></button>
+      <button class="nav-btn" data-view="ontology">Ontology (Twin)</button>
+      <button class="nav-btn" data-view="models">Models &amp; Audit</button>
+      <button class="nav-btn" data-view="manual">FDE Build Manual</button>
+    </nav>
+    <div class="sidebar-foot">
+      <strong>AEGIS Demo v1.0</strong><br/>
+      Auto &amp; Home P&amp;C concept.<br/>
+      100% synthetic telemetry.<br/>
+      No real policyholder data.
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Command Center</h1>
+        <p id="page-sub">FNOL → Triage → Reserve → SIU → Payout · Live synthetic stream</p>
+      </div>
+      <div class="live-pill"><span class="live-dot"></span><span id="live-clock">LIVE · 1 Hz</span></div>
+    </header>
+
+    <div class="content">
+      <!-- COMMAND VIEW -->
+      <section class="view active" id="view-command">
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">Combined Ratio</div>
+            <div class="kpi-value accent" id="kpi-cr">91.4%</div>
+            <div class="kpi-delta ok">−2.8 pts vs Q1 baseline</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">FNOL → Payout Cycle</div>
+            <div class="kpi-value ok" id="kpi-cycle">4.2 d</div>
+            <div class="kpi-delta ok">Down from 11.6 d (STP + triage)</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">STP Fast-Track Rate</div>
+            <div class="kpi-value" id="kpi-stp">38.4%</div>
+            <div class="kpi-delta ok">Target: ≥ 35% low-severity</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">SIU Fraud Hit Rate</div>
+            <div class="kpi-value warn" id="kpi-siu">41.2%</div>
+            <div class="kpi-delta ok">+16 pts vs rule-only baseline</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Open Reserves</div>
+            <div class="kpi-value" id="kpi-res">$14.8M</div>
+            <div class="kpi-delta warn">±3.1% drift vs actuarial model</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-hdr">
+              <div>
+                <div class="card-title">Daily FNOL Intake vs. Fast-Track Auto-Cleared</div>
+                <div class="card-sub">Simulated 14-day rolling window (synthetic P&amp;C volume)</div>
+              </div>
+              <span class="badge b-info">Auto + Home</span>
+            </div>
+            <canvas id="intakeChart" width="640" height="220"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-hdr">
+              <div>
+                <div class="card-title">Live Operations Event Feed</div>
+                <div class="card-sub">Simulated policy, FNOL &amp; SIU events</div>
+              </div>
+            </div>
+            <div id="event-feed"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">FDE Success Contract (Signed Week 2 — VP of Claims)</div>
+            <span class="badge b-ok">All Targets Met</span>
+          </div>
+          <table>
+            <thead><tr><th>Outcome Metric</th><th>Baseline</th><th>Goal</th><th>Demo Achieved</th><th>Why It Matters</th></tr></thead>
+            <tbody>
+              <tr><td>FNOL → Payout Cycle Time</td><td>11.6 days</td><td>≤ 6.0 days</td><td><b class="ok">4.2 days</b></td><td>Improves retention &amp; cuts LAE (loss adjustment expense).</td></tr>
+              <tr><td>SIU Fraud Detection Hit Rate</td><td>25%</td><td>≥ 35%</td><td><b class="ok">41.2%</b></td><td>Reduces false-positive investigations &amp; claims leakage.</td></tr>
+              <tr><td>Straight-Through Processing (STP)</td><td>14%</td><td>≥ 35%</td><td><b class="ok">38.4%</b></td><td>Frees senior adjusters to focus on complex bodily injury.</td></tr>
+              <tr><td>Adjusters Trained (2 hubs)</td><td>—</td><td>80</td><td><b class="ok">104</b></td><td>Sustains platform adoption after FDE handover.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CLAIMS TRIAGE VIEW -->
+      <section class="view" id="view-claims">
+        <div class="filter-row" id="claim-filters">
+          <button class="filter-btn active" data-filter="all">All Claims</button>
+          <button class="filter-btn" data-filter="auto">Auto</button>
+          <button class="filter-btn" data-filter="home">Home</button>
+          <button class="filter-btn" data-filter="review">Needs Review</button>
+          <button class="filter-btn" data-filter="siu">SIU Escalated</button>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <div class="card-title">Adjuster Triage Workbench (Closed-Loop Actions)</div>
+              <div class="card-sub">Click Fast-Track, Request Info, or Escalate SIU to update claim state in real time.</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Claim ID</th><th>Line</th><th>Loss Type</th><th>Reserve Est.</th>
+                <th>Fraud Score</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="claims-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FRAUD & SIU VIEW -->
+      <section class="view" id="view-fraud">
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">Active SIU Cases</div>
+            <div class="kpi-value danger">2</div>
+            <div class="kpi-delta warn">Estimated leakage exposure: $148K</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Suspicious Repair Ring</div>
+            <div class="kpi-value warn">1 Ring</div>
+            <div class="kpi-delta">4 claims share phone + body shop</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Explainability Coverage</div>
+            <div class="kpi-value ok">100%</div>
+            <div class="kpi-delta ok">SHAP reason codes attached</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Flagged Claims &amp; Explainable Risk Factors (Human-in-the-Loop)</div>
+            <span class="badge b-danger">Requires SIU Sign-Off</span>
+          </div>
+          <table>
+            <thead><tr><th>Claim</th><th>Score</th><th>Top Reason Codes</th><th>Ring Link</th><th>Recommended Step</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>CLM-9042</b></td>
+                <td><span class="badge b-danger">0.89</span></td>
+                <td>Policy bound 6 days prior · Shared repair shop #R-14 · Night-time rear-end without police report</td>
+                <td>3 prior claims (same phone)</td>
+                <td>Freeze auto-payout; assign SIU investigator</td>
+              </tr>
+              <tr>
+                <td><b>CLM-9051</b></td>
+                <td><span class="badge b-warn">0.76</span></td>
+                <td>Duplicate roof photo hash · Estimate 2.4× regional median · Out-of-network contractor</td>
+                <td>2 claims (same contractor ID)</td>
+                <td>Request independent adjuster inspection</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ONTOLOGY VIEW -->
+      <section class="view" id="view-ontology">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-hdr">
+            <div>
+              <div class="card-title">Insurance Digital Twin Ontology (9 Object Types · 11 Typed Links)</div>
+              <div class="card-sub">Click any object type to inspect its backing Gold dataset, links, and RBAC write-back permissions.</div>
+            </div>
+          </div>
+          <div class="ont-grid" id="ont-grid"></div>
+          <div class="card" style="background:#080c18" id="ont-detail"></div>
+        </div>
+      </section>
+
+      <!-- MODELS & AUDIT VIEW -->
+      <section class="view" id="view-models">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-hdr">
+            <div class="card-title">Production Model Register &amp; Governance</div>
+            <span class="badge b-ok">Fairness Audited</span>
+          </div>
+          <table>
+            <thead><tr><th>Model</th><th>Algorithm</th><th>Metric</th><th>Fairness / Audit Check</th><th>Owner</th></tr></thead>
+            <tbody>
+              <tr><td><b>Fraud / SIU Risk</b></td><td>GBM + Graph Features</td><td>AUC 0.91 · Hit 41.2%</td><td><span class="badge b-ok">Zero protected attributes</span></td><td>siu.lead</td></tr>
+              <tr><td><b>Reserve Estimator</b></td><td>XGBoost Quantile</td><td>MAE $420 (auto)</td><td><span class="badge b-ok">Actuarial sign-off</span></td><td>actuary.ops</td></tr>
+              <tr><td><b>STP Auto-Triage</b></td><td>Calibrated Logistic + Rules</td><td>Precision 97.8%</td><td><span class="badge b-ok">Human override logged</span></td><td>claims.vp</td></tr>
+              <tr><td><b>Renewal Churn</b></td><td>LightGBM Survival</td><td>AUC 0.84</td><td><span class="badge b-info">Quarterly drift check</span></td><td>retention.team</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">Immutable Action &amp; Decision Audit Log</div></div>
+          <table id="audit-tbl">
+            <thead><tr><th>Timestamp (UTC)</th><th>Actor</th><th>Claim / Object</th><th>Action</th><th>Reason</th></tr></thead>
+            <tbody id="audit-tbody">
+              <tr><td>2026-12-28 08:14</td><td>system.stp</td><td>CLM-9038</td><td>Fast-Track Approved</td><td>Glass claim &lt; $600, low risk (0.08)</td></tr>
+              <tr><td>2026-12-28 08:31</td><td>adj.sarah</td><td>CLM-9042</td><td>Escalated → SIU</td><td>Fraud score 0.89, shared shop ring</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FDE MANUAL VIEW -->
+      <section class="view" id="view-manual">
+        <div class="phase-card">
+          <h3>Phase 00 · Embed &amp; Frame the Mission (Weeks 1–2)</h3>
+          <p><b>What we did:</b> Shadowed claims adjusters, underwriters &amp; SIU investigators; mapped disconnected PAS/Claims/Billing screens; signed the 4-metric Success Contract with the VP of Claims.</p>
+          <p><b>Why we did it:</b> Nobody asks for "AI." They ask to stop paying fraudulent staged losses and cut 11-day payout delays.</p>
+        </div>
+        <div class="phase-card">
+          <h3>Phase 01 · Data Discovery &amp; Compliance (Weeks 2–3)</h3>
+          <p><b>What we did:</b> Catalogued Policy Admin (PAS), Claims (FNOL/Reserves), Billing, Repair Invoices &amp; Weather API; enforced PII masking and read-only replicas.</p>
+          <pre>source:      claims_core.fnol_events
+pii_fields:  [ssn_hash, dob, phone_hmac]   # tokenized before Silver
+freshness:   p99 lag &lt; 30s
+quality:     [valid_policy_id, non_negative_reserve, loss_date &lt;= report_date]
+compliance:  read-only replica, TLS 1.3, immutable audit log</pre>
+        </div>
+        <div class="phase-card">
+          <h3>Phase 02 · Medallion Pipelines: Bronze → Silver → Gold (Weeks 3–5)</h3>
+          <p><b>What we did:</b> Built streaming FNOL ingestion + nightly policy snapshots; resolved duplicate households; standardized coverage codes; flagged orphan claims instead of dropping them.</p>
+        </div>
+        <div class="phase-card">
+          <h3>Phase 03 · Insurance Ontology / Digital Twin (Weeks 5–6)</h3>
+          <p><b>What we did:</b> Modeled 9 object types (`Policyholder`, `Household`, `Policy`, `Coverage`, `Asset`, `FNOL`, `Claim`, `Estimate`, `SIUCase`) with RBAC so adjusters only edit assigned claims and SIU cases are restricted.</p>
+        </div>
+        <div class="phase-card">
+          <h3>Phase 04 · Models &amp; Explainability (Weeks 6–9)</h3>
+          <p><b>What we did:</b> Shipped Fraud/SIU scoring, Reserve Estimation, STP Auto-Triage &amp; Renewal Churn — every model carries a Model Card, bias check, and SHAP reason codes for regulator audits.</p>
+        </div>
+        <div class="phase-card">
+          <h3>Phase 05–06 · Adjuster App, Hardening &amp; Handover (Weeks 9–12)</h3>
+          <p><b>What we did:</b> Usability-tested the triage workbench with adjusters, ran outage drills, trained 104 users across 2 hubs, and handed over runbooks, drift monitoring, and Git-governed ontology PRs.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Navigation
+    const titles = {
+      command: ["Command Center", "FNOL → Triage → Reserve → SIU → Payout · Live synthetic stream"],
+      claims: ["Claims Triage Workbench", "Interactive adjuster queue with closed-loop status updates"],
+      fraud: ["Fraud & SIU Intelligence", "Explainable scoring & shared-entity ring detection"],
+      ontology: ["Insurance Ontology (Digital Twin)", "9 core object types, links & RBAC write-back rules"],
+      models: ["Models & Audit Log", "Model cards, fairness checks & immutable decision log"],
+      manual: ["FDE Build Manual (Insurance)", "Step-by-step 6-phase playbook: what, how & why"]
+    };
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        const id = btn.dataset.view;
+        document.getElementById("view-" + id).classList.add("active");
+        document.getElementById("page-title").textContent = titles[id][0];
+        document.getElementById("page-sub").textContent = titles[id][1];
+        if (id === "command") drawChart();
+      });
+    });
+
+    // Claims Data
+    const claims = [
+      { id: "CLM-9038", line: "auto", type: "Windshield Glass", reserve: "$540", score: 0.08, status: "approved" },
+      { id: "CLM-9040", line: "auto", type: "Minor Rear-End", reserve: "$2,850", score: 0.22, status: "review" },
+      { id: "CLM-9042", line: "auto", type: "Night Collision", reserve: "$18,400", score: 0.89, status: "siu" },
+      { id: "CLM-9045", line: "home", type: "Pipe Burst Water", reserve: "$9,200", score: 0.31, status: "review" },
+      { id: "CLM-9048", line: "home", type: "Wind / Shingle", reserve: "$1,450", score: 0.14, status: "review" },
+      { id: "CLM-9051", line: "home", type: "Roof Hail Claim", reserve: "$24,100", score: 0.76, status: "siu" },
+    ];
+    let currentFilter = "all";
+
+    function statusBadge(s) {
+      if (s === "approved") return `<span class="badge b-ok">Fast-Tracked</span>`;
+      if (s === "info") return `<span class="badge b-info">Info Requested</span>`;
+      if (s === "siu") return `<span class="badge b-danger">SIU Escalated</span>`;
+      return `<span class="badge b-warn">Needs Review</span>`;
+    }
+    function scoreBadge(sc) {
+      const cls = sc >= 0.7 ? "b-danger" : sc >= 0.3 ? "b-warn" : "b-ok";
+      return `<span class="badge ${cls}">${sc.toFixed(2)}</span>`;
+    }
+    function renderClaims() {
+      const tbody = document.getElementById("claims-tbody");
+      const filtered = claims.filter(c => {
+        if (currentFilter === "all") return true;
+        if (currentFilter === "auto" || currentFilter === "home") return c.line === currentFilter;
+        return c.status === currentFilter;
+      });
+      tbody.innerHTML = filtered.map(c => `
+        <tr>
+          <td><b>${c.id}</b></td>
+          <td style="text-transform:uppercase;color:#94a3b8;font-size:11px">${c.line}</td>
+          <td>${c.type}</td>
+          <td style="font-variant-numeric:tabular-nums">${c.reserve}</td>
+          <td>${scoreBadge(c.score)}</td>
+          <td>${statusBadge(c.status)}</td>
+          <td>
+            <button class="btn btn-ok" onclick="actClaim('${c.id}','approved','Fast-Track Approved')">Approve</button>
+            <button class="btn" onclick="actClaim('${c.id}','info','Requested Docs')">Info</button>
+            <button class="btn btn-danger" onclick="actClaim('${c.id}','siu','Escalated to SIU')">SIU</button>
+          </td>
+        </tr>
+      `).join("");
+      document.getElementById("open-badge").textContent = claims.filter(c => c.status === "review").length;
+      document.getElementById("siu-badge").textContent = claims.filter(c => c.status === "siu").length;
+    }
+    window.actClaim = function(id, status, label) {
+      const c = claims.find(x => x.id === id);
+      if (!c) return;
+      c.status = status;
+      renderClaims();
+      const now = new Date().toISOString().slice(0, 16).replace("T", " ");
+      const row = `<tr><td>${now}</td><td>adj.demo</td><td>${id}</td><td>${label}</td><td>Manual workbench action (score ${c.score})</td></tr>`;
+      document.getElementById("audit-tbody").insertAdjacentHTML("afterbegin", row);
+    };
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderClaims();
+      });
+    });
+
+    // Ontology
+    const ontObjects = [
+      { name: "Policyholder", type: "party", count: "184,210", ds: "gold.dim_policyholder", links: "belongs_to → Household, holds → Policy", rbac: "Read-only (PII tokenized)" },
+      { name: "Household", type: "party", count: "112,840", ds: "gold.dim_household", links: "contains → Policyholder, shares → Asset", rbac: "Read-only" },
+      { name: "Policy", type: "contract", count: "221,900", ds: "gold.fact_policies", links: "has → Coverage, covers → Asset, receives → Claim", rbac: "Underwriter write-back" },
+      { name: "Coverage", type: "contract", count: "640,120", ds: "gold.dim_coverage", links: "limits → Claim, defines → Deductible", rbac: "Read-only" },
+      { name: "Asset (Auto/Home)", type: "risk", count: "248,500", ds: "gold.dim_asset", links: "insured_by → Policy, involved_in → FNOL", rbac: "Read-only" },
+      { name: "FNOL", type: "event", count: "48,910", ds: "gold.stream_fnol", links: "opens → Claim, references → Policy", rbac: "Claims Intake write" },
+      { name: "Claim", type: "workflow", count: "46,200", ds: "gold.fact_claims", links: "has → Estimate, triggers → Payment, escalates → SIUCase", rbac: "Adjuster write-back" },
+      { name: "Estimate", type: "financial", count: "51,340", ds: "gold.fact_estimates", links: "submitted_by → RepairShop, sets → Reserve", rbac: "Adjuster / Appraiser" },
+      { name: "SIUCase", type: "security", count: "1,124", ds: "gold.siu_cases", links: "investigates → Claim, links_ring → RepairShop", rbac: "SIU restricted" },
+    ];
+    function renderOntology() {
+      const grid = document.getElementById("ont-grid");
+      grid.innerHTML = ontObjects.map((o, i) => `
+        <div class="ont-node ${i === 0 ? "selected" : ""}" onclick="selectOnt(${i}, this)">
+          <div class="ont-type">${o.type}</div>
+          <div class="ont-name">${o.name}</div>
+          <div class="ont-count">${o.count} objects</div>
+        </div>
+      `).join("");
+      showOntDetail(0);
+    }
+    window.selectOnt = function(i, el) {
+      document.querySelectorAll(".ont-node").forEach(n => n.classList.remove("selected"));
+      el.classList.add("selected");
+      showOntDetail(i);
+    };
+    function showOntDetail(i) {
+      const o = ontObjects[i];
+      document.getElementById("ont-detail").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b style="font-size:15px;color:#fff">${o.name}</b>
+          <span class="badge b-info">${o.ds}</span>
+        </div>
+        <p style="font-size:12.5px;color:#cbd5e1;margin-bottom:4px"><b>Typed Links:</b> ${o.links}</p>
+        <p style="font-size:12.5px;color:#cbd5e1"><b>RBAC Policy:</b> ${o.rbac}</p>
+      `;
+    }
+
+    // Event feed
+    const events = [
+      { cls: "danger", title: "CLM-9042 flagged (fraud score 0.89)", meta: "Shared body shop ring #R-14 · 12s ago" },
+      { cls: "ok", title: "CLM-9038 auto-cleared via STP", meta: "Glass claim $540 · paid in 14 min" },
+      { cls: "warn", title: "Weather surge: +34% Hail FNOL", meta: "Midwest ZIP cluster · Reserve alert" },
+      { cls: "ok", title: "Reserve model refit complete", meta: "MAE $420 · actuarial check passed" },
+    ];
+    document.getElementById("event-feed").innerHTML = events.map(e => `
+      <div class="feed-item ${e.cls}">
+        <div><b>${e.title}</b></div>
+        <div class="feed-meta">${e.meta}</div>
+      </div>
+    `).join("");
+
+    // Hand-rolled Canvas Chart
+    const intake = [182, 195, 210, 204, 240, 265, 251, 228, 219, 233, 258, 274, 246, 239];
+    const stp =    [68,  74,  82,  79,  91,  102, 98,  87,  85,  90,  101, 108, 95,  92];
+    function drawChart() {
+      const c = document.getElementById("intakeChart");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      const padL = 36, padR = 14, padT = 18, padB = 26;
+      const maxV = 300;
+      const stepX = (w - padL - padR) / (intake.length - 1);
+      // Grid
+      ctx.strokeStyle = "#243154";
+      ctx.lineWidth = 1;
+      ctx.font = "10px sans-serif";
+      ctx.fillStyle = "#64748b";
+      for (let v = 0; v <= 300; v += 75) {
+        const y = h - padB - (v / maxV) * (h - padT - padB);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillText(String(v), 6, y + 3);
+      }
+      const plot = (arr, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        arr.forEach((v, i) => {
+          const x = padL + i * stepX;
+          const y = h - padB - (v / maxV) * (h - padT - padB);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      plot(intake, "#38bdf8");
+      plot(stp, "#10b981");
+      // Legend
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(w - 190, 4, 10, 10);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText("Total FNOL", w - 175, 13);
+      ctx.fillStyle = "#10b981"; ctx.fillRect(w - 95, 4, 10, 10);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText("STP Auto", w - 80, 13);
+    }
+
+    // Live clock pulse
+    setInterval(() => {
+      const t = new Date().toISOString().slice(11, 19);
+      document.getElementById("live-clock").textContent = `LIVE · ${t} UTC`;
+    }, 1000);
+
+    renderClaims();
+    renderOntology();
+    drawChart();
+  </script>
+</body>
+</html>
